@@ -38,6 +38,17 @@ function setCookies(response) {
     return response.headers.getSetCookie();
 }
 
+/** A browser removes a cookie when Max-Age is 0 or, without Max-Age, when Expires is past (RFC 6265). */
+function removesCookie(response, name) {
+    return setCookies(response).some((cookie) => {
+        if (!cookie.startsWith(`${name}=;`)) return false;
+        const maxAge = /;\s*Max-Age=(-?\d+)/i.exec(cookie);
+        if (maxAge) return Number(maxAge[1]) <= 0;
+        const expires = /;\s*Expires=([^;]+)/i.exec(cookie);
+        return expires !== null && Date.parse(expires[1]) < Date.now();
+    });
+}
+
 // Accented title + multi-word artist: the generated id contains '+' for
 // spaces and %-escapes, which once broke update (double URL-encoding).
 const SONG = `L'autre île de test
@@ -170,7 +181,7 @@ describe("access behind the shared login", () => {
         const res = await raw("main", "/signout", { method: "POST" });
         expect(res.status).toBe(303);
         expect(res.headers.get("location")).toBe(`${USERS_URL}/api/logout`);
-        expect(setCookies(res).some((c) => c.startsWith("songbook-admin=") && /Max-Age=0/i.test(c))).toBe(true);
+        expect(removesCookie(res, "songbook-admin")).toBe(true);
     });
 
     it("reindexes on POST only", async () => {
@@ -222,7 +233,7 @@ describe("administrator key login (fallback)", () => {
         expect(res.status).toBe(200);
         expect(setCookies(res).some((c) => c.startsWith("songbook-session="))).toBe(false);
         // the old cookie, which held the key itself, is removed
-        expect(setCookies(res).some((c) => c.startsWith("SessionKey=") && /Max-Age=0/i.test(c))).toBe(true);
+        expect(removesCookie(res, "SessionKey")).toBe(true);
         expect(await res.text()).toContain('class="user-admin"');
 
         const write = await raw("main", `/songs/?key=${ADMIN_KEY}`, { method: "POST", headers: { Cookie: `SessionKey=${ADMIN_KEY}` }, body: SONG });
