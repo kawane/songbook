@@ -17,7 +17,7 @@ repositories {
 dependencies {
     implementation 'org.apache.lucene:lucene-core:10.4.0'
     implementation 'org.apache.lucene:lucene-queryparser:10.4.0'
-    implementation 'io.undertow:undertow-core:2.3.18.Final'
+    implementation 'io.undertow:undertow-core:2.3.27.Final'
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
 }
