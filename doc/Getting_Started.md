@@ -6,14 +6,8 @@ This tutorial will help you to get started with Songbook.
 Get your server
 ---------------
 
-First you must get your own server working.
-Check one of this methods to start your server:
-
-* [OpenShift](Install_On_OpenShift.md)
-* [RunAbove](Install_On_RunAbove.md)
-* [Docker](Install_With_Docker.md)
-* [Do It Yourself](Install_DIY.md)
-* ...
+First you must get your own server working: follow the [Quick start](../README.md#quick-start) with Docker, or run it
+[without Docker](../README.md#development).
 
 
 Write access
