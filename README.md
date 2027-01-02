@@ -36,6 +36,32 @@ docker run -d --name songbook -p 8000:8000 \
   songbook
 ```
 
+Or do the same with Docker Compose, without cloning the repository. Put this `compose.yaml` in `/srv/songbook`:
+
+```yaml
+services:
+  songbook:
+    build:
+      context: https://github.com/kawane/songbook.git
+      pull: true
+    image: songbook
+    container_name: songbook
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./songs:/songs
+      - ./data:/data
+    environment:
+      ADMIN_KEY_LOGIN: "true"
+```
+
+Then run this command in that folder, now and each time you want to update songbook:
+
+```sh
+docker compose up -d --build
+```
+
 Open <http://localhost:8000>, click *Sign In* and enter the key that the server created in
 `/srv/songbook/data/administrator.key`. You can now add your first song with *New*.
 
