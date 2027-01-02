@@ -1,106 +1,165 @@
 Songbook
 ========
 
-[![Join the chat at https://gitter.im/kawane/songbook](https://badges.gitter.im/Join%20Chat.svg)](https://gitter.im/kawane/songbook?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
+[![Tests](https://github.com/kawane/songbook/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/kawane/songbook/actions/workflows/tests.yml)
+[![Join the chat at https://gitter.im/kawane/songbook](https://badges.gitter.im/Join%20Chat.svg)](https://gitter.im/kawane/songbook)
 
-[![Build Status](https://drone.io/github.com/kawane/songbook/status.png)](https://drone.io/github.com/kawane/songbook/latest)
-
-Songbook is an extremely simple server that allows you to store and edit songs with chords and lyrics on your own server.
-It helps setting you free of web site full of distracting animations to focus on the song.
+Songbook is an extremely simple server to store, search and display songs with chords and lyrics on your own server.
+It sets you free from web sites full of distracting animations, so you can focus on the song.
 
 It's fast and simple. There is no user management: reading is public, and writing is for the administrator,
-signed in through a shared login in front of songbook or with a local key (see [Getting Started](doc/Getting_Started.md#write-access)).
+signed in through a shared login in front of songbook or with a local key.
 
-Get documentation with the [Getting Started](doc/Getting_Started.md).
-
-It aims to be easily installed on a server, including for not technical users. Songbook can be easily installed
- 
-* on OpenShift with the songbook cartridge [Here](doc/Install_On_OpenShift.md),
-* on RunAbove [Here](doc/Install_On_RunAbove.md),
-* with Docker on a Linux server (kawane/songbook) [Here](doc/Install_With_Docker.md) ,
-* on any server with Java 25 [Here](doc/Install_DIY.md),
-* Google App Engine (TODO archive+doc)
-
-Not supported:
-
-- AMS Amazon (TODO Check if Java 25 is supported).
-- Heroku (TODO Check if Java 25 is supported).
-- Cloudbees (TODO Check if Java 25 is supported).
+See it live: [songbook.llgmusic.net](https://songbook.llgmusic.net).
 
 
-OpenShift and Google App Engine provides some free solutions to test, they are sufficient for Songbook needs. 
+Quick start
+-----------
+
+You need [Docker](https://docs.docker.com/get-docker/). Build the image from this repository:
+
+```sh
+git clone https://github.com/kawane/songbook.git
+cd songbook
+docker build --pull -t songbook .
+```
+
+`--pull` fetches the latest Java base image, which is how security fixes of the JDK reach the server.
+
+Run it, with the songs and the data kept in two folders of the host:
+
+```sh
+docker run -d --name songbook -p 8000:8000 \
+  -v /srv/songbook/songs:/songs \
+  -v /srv/songbook/data:/data \
+  -e ADMIN_KEY_LOGIN=true \
+  songbook
+```
+
+Open <http://localhost:8000>, click *Sign In* and enter the key that the server created in
+`/srv/songbook/data/administrator.key`. You can now add your first song with *New*.
+
+The port is served in plain HTTP: on the internet, put a reverse proxy with HTTPS in front of it.
+
+
+Songs
+-----
+
+A song is a plain text file: the title on the first line, `name: value` lines for the information about the song,
+then the lyrics with the chords on the line above.
+
+```
+My song
+artist: Me
+key: G
+
+Chorus:
+G        D
+La la la la la
+```
+
+The title and the `artist` are required to add a song. A line whose `name:` has no value, like `Chorus:`, starts a section.
+Links in `video:`, `audio:` and `link:` are clickable.
+
+Each song is one `.song` file in the songs folder, easy to back up or to keep in git. After changing files by hand,
+rebuild the search index with *Admin*, *Reindex songs*.
 
 
 Features
 --------
 
-The first Songbook version will include this features:
+- Full text search on all songs, also by field (`artist:Me`), and a list of artists.
+- Song page made for playing: transposition, text size, show or hide chords, full screen, two columns on wide
+  screens, and a toolbar that hides itself.
+- Printing in black on white, with or without chords.
+- Editor with chord highlighting on computers, plain text field on phones and tablets.
+- Light and dark themes.
+- Self-hosted assets: reading a song loads nothing from another site.
 
-- [x] Store songs with lyrics, chords and meta information.
-- [x] Add and edit song:
-  - [x] Server side add and update.
-  - [x] Client side editor with formatting.
-  - [x] Client side add song.
-  - [x] Client side remove song.
-- [x] Handle two access types: viewer and editor:
-  - [x] Public reading.
-  - [x] Editing through a shared login (`USERS_URL`) or an administrator key (`ADMIN_KEY_LOGIN=true`).
-- [x] Full text search on all songs.
-- [x] Supports for computers, smart phones and tablets.
-- [ ] Administration
-  - [ ] Import/Export all songs in one archive
-  - [x] Clear and rebuild index 
-- [ ] Auto scroll for song.
-
-Here are some feature for the future (partial):
-- [ ] Appearance customization.
-- [ ] Collections of songs (stored locally in the navigator with exchange capabilities).
-- [ ] Present guitar tabs and piano chords.
-- [ ] ...
-
-Dependencies
-------------
-
-Songbook is a Java 25 application. 
-
-Songbook uses these third party libraries:
-
-* [Undertow](http://undertow.io) as HTTP server.
-* [Apache Lucene](http://lucene.apache.org/) for indexes and searches.
+Ideas for later: [import and export of all songs](https://github.com/kawane/songbook/issues/18),
+[song sets](https://github.com/kawane/songbook/issues/17),
+[guitar tabs and piano chords](https://github.com/kawane/songbook/issues/19),
+[themes](https://github.com/kawane/songbook/issues/9), auto scroll.
 
 
-![IntelliJIDEA](https://github.com/kawane/songbook/raw/master/doc/img/intellij-banner.png)<br>
-[IntelliJ IDEA](http://www.jetbrains.com/idea/)<br>
+Configuration
+-------------
 
-thanks to Elena.
+Songbook is configured with environment variables:
 
-Docker
-======
+| Variable | Default | Default in the Docker image | Role |
+|---|---|---|---|
+| `ADMIN_KEY_LOGIN` | off | off | `true` lets the administrator sign in with the key of `administrator.key`, created in the data folder on the first start |
+| `USERS_URL` | none | none | Address of a shared login in front of songbook |
+| `SONGS_ROOT` | `songs` in the data folder | `/songs` | Folder of the songs |
+| `DATA_ROOT` | `data` | `/data` | Folder of the search index and the administrator key |
+| `WEB_ROOT` | `web` | `/songbook/web` | Folder of the web pages |
+| `HOST` | `HOSTNAME`, or else `localhost` | `0.0.0.0` | Address to listen on |
+| `PORT` | `8080` | `8000` | Port to listen on |
+| `APP_VERSION` | `dev` | `dev` | Version shown by `/api/health`, set in the image with `--build-arg APP_VERSION=...` |
 
-Build the image to launch songbook (`--pull` fetches the latest Java base
-image, which is how security fixes of the JDK reach the server)
+Without `ADMIN_KEY_LOGIN` or `USERS_URL`, nobody can write: the server is read-only.
 
+**Before you set `USERS_URL`**, read [Write access](doc/Getting_Started.md#write-access): songbook then trusts the
+identity headers it receives, so the reverse proxy must remove them from client requests and the port of songbook
+must not be reachable without the proxy.
+
+
+HTTP API
+--------
+
+| Request | Access | Result |
+|---|---|---|
+| `GET /songs/{id}` | public | A song |
+| `GET /search/{query}` | public | The songs found, or all songs without a query |
+| `POST /songs/` | administrator | Adds the song sent in the body and returns its id |
+| `PUT /songs/{id}` | administrator | Replaces a song |
+| `DELETE /songs/{id}` | administrator | Deletes a song |
+| `GET /api/health` | public | State of the server in JSON: 200 `ok` or `degraded`, 503 `down` |
+
+The `Accept` header chooses the format: `text/html` for a page, `text/plain` or `text/song` for the source of a song
+or a list of ids.
+
+```sh
+curl -H "Accept: text/song" http://localhost:8000/songs/me-my+song
 ```
-docker build --pull -t songbook .
+
+The page `/consoleApi` of the server lets you try these requests.
+
+
+Development
+-----------
+
+Songbook is a Java 25 application, with [Undertow](https://undertow.io) as HTTP server and
+[Apache Lucene](https://lucene.apache.org) for the search. The web pages are plain HTML, CSS and JavaScript modules in
+`src/dist/web`, without any build step. They embed the mesnos design system and the Monaco editor, see
+[Updating vendored frontend assets](doc/Update_Vendored_Assets.md).
+
+To run it without Docker, with a JDK 25 and Gradle 9 (the repository has no Gradle wrapper):
+
+```sh
+gradle installDist
+WEB_ROOT=build/install/songbook/web ADMIN_KEY_LOGIN=true build/install/songbook/bin/songbook
 ```
 
-Launch a container
+It listens on <http://localhost:8080> and uses the `data` folder of the repository, which holds two sample songs.
+
+The tests call a real server. They need Docker and Node 24, and run on every push and pull request:
+
+```sh
+npm ci
+npm test
 ```
-docker run -v "/srv/web/songbook/songs:/songs" -v "/srv/web/songbook/data:/data" -p 8000:8000 songbook
-```
+
+[AGENTS.md](AGENTS.md) describes the architecture, the access rules and what other code relies on.
 
 
 License
-=======
+-------
 
-Songbook is under Apache license check the LICENSE file for more information.
+Songbook is under the Apache License 2.0, see the [LICENSE](LICENSE) file. Undertow and Apache Lucene are under the
+same license.
 
-Apache lucene is under Apache licence.
+It is a rewrite in Java of an earlier Songbook.
 
-Undertow is under the Apache licence.
-
-Links
-=====
-
-It is a re-write of https://bitbucket.org/llg/songbook in Java
-
+Thanks to Elena, and to JetBrains for [IntelliJ IDEA](https://www.jetbrains.com/idea/).
